@@ -168,7 +168,7 @@ Where the product is headed: [direction.md](direction.md) and epic [#191](https:
 - **Some hosts refuse a non-browser client, so their hospitals have no price file:** Northside's asset host, `sghs.org` and `adventhealth.com` ([hospital-rates.md](../ingestion/etl/hospital-rates.md)).
 - **Some hospitals' files can't be read, so `ingestion/etl/hospitals.yaml` leaves them out**: a dead link in the system's index (Taylor Regional, Effingham), a file that doesn't follow CMS's template (Bleckley, Elbert, Irwin, Jenkins), a spreadsheet (Early), a lookup site with no file (Upson), or one with no priced rows (Phoebe Worth).
   Psychiatric and federal hospitals aren't listed.
-- **Wellstar's files give each payer's rate as an algorithm with no dollar amount**, so its hospitals have no fee from their own files.
+- **Wellstar's files name no Anthem exchange plan** outside MCG, and don't say what Ambetter's Plus and St. Joseph's Candler SELECT networks pay, so its hospitals have no fee from their own files on those.
 - **Some locations in listed systems' indexes match no CCN in the hospital reference:** Emory Hospital Perry, Wellstar Windy Hill and NGMC Braselton ([hospital-rates.md](../ingestion/etl/hospital-rates.md)).
 - **A hospital's own fee for a plan often differs from the plan file's** where both price a code, so a fee from the hospital's file (`source` `hospital`) is the hospital's word for it, not the plan's.
 - **Some hospital billing NPIs with institutional rates in the Pathway network's file price no hospital's fee**, because they match no hospital's building, and the build prints them.

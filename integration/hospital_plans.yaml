@@ -32,7 +32,8 @@
 #
 # Hospitals' files name Ambetter's exchange plan without saying which of its four
 # networks, and where Ambetter's own file prices a hospital's fee on several of
-# them it gives the same fee, so each Ambetter name means all four. Peach State
+# them it gives the same fee, so each Ambetter name means all four,
+# but for Wellstar's, below. Peach State
 # Health Plan's only commercial plan in Georgia is Ambetter.
 #
 # No hospital's file names a plan on Blue Value's exchange network (45334-GAN001).
@@ -139,8 +140,42 @@
     - "BLUE CROSS [10001] | Blue Cross South Carolina"
     - "PEACH STATE MEDICAID [20101] | Peach State Medicaid"
 
-# Wellstar, whose files name no exchange plan
-- hospitals: ["110016", "110031", "110035", "110042", "110143", "110184", "110198", "111319"]
+# Wellstar, whose files name two Ambetter exchange plans at different fees: "Select"
+# is Ambetter's Wellstar SELECT network, and the other its broad one, Premier. They
+# don't say which fee Ambetter's other two networks pay, so neither name means those.
+# They name no Anthem exchange plan.
+- hospitals: ["110031", "110035", "110042", "110198"]
+  networks:
+    70893-GAN001: ["Peachstate | Ambetter Exchange"]
+    70893-GAN002: ["Ambetter | Select Exchange"]
+  other:
+    - "Bcbs | Hmo/Pos"
+    - "Bcbs | Medicare Managed Care Plan"
+    - "Bcbs | Ppo"
+    - "Bcbs | Shbp Other Commercial Plan"
+
+- hospitals: ["110143", "110184"]
+  networks:
+    70893-GAN001: ["Peachstate | Ambetter Exchange"]
+    70893-GAN002: ["Ambetter Health | Select Exchange"]
+  other:
+    - "Bcbs | Hmo/Pos"
+    - "Bcbs | Medicare Managed Care Plan"
+    - "Bcbs | Ppo"
+    - "Bcbs | Shbp Other Commercial Plan"
+
+# West Georgia's name for the Select plan says Medicare
+- hospitals: ["110016"]
+  networks:
+    70893-GAN001: ["Peachstate | Ambetter Exchange"]
+  other:
+    - "Bcbs | Hmo/Pos"
+    - "Bcbs | Medicare Managed Care Plan"
+    - "Bcbs | Ppo"
+    - "Bcbs | Shbp Other Commercial Plan"
+    - "Ambetter | Select Medicare Managed Care Plan"
+
+- hospitals: ["111319"]
   other:
     - "Bcbs | Hmo/Pos"
     - "Bcbs | Medicare Managed Care Plan"
@@ -150,11 +185,12 @@
 # Wellstar MCG Health
 - hospitals: ["110034"]
   networks:
-    49046-GAN001: ["Bcbs | Hie/Pathways Exchange"]
+    49046-GAN001: ["BCBS | HIE/Pathways Exchange"]
+    70893-GAN001: ["Peachstate | Ambetter Exchange"]
   other:
-    - "Bcbs | Anthem - Copps Hmo/Pos"
-    - "Bcbs | Anthem - Copps Ppo"
-    - "Bcbs | Medicare Managed Care Plan"
+    - "BCBS | Anthem - COPPS HMO/POS"
+    - "BCBS | Anthem - COPPS PPO"
+    - "BCBS | Medicare Managed Care Plan"
 
 # Northeast Georgia, whose files name an exchange plan only at Habersham
 - hospitals: ["110029", "110045", "110237"]
