@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MotionConfig, motion } from 'framer-motion';
 import { clsx } from 'clsx';
 import { Search, X } from 'lucide-react';
@@ -18,7 +18,15 @@ const RADIUS_OPTIONS = [5, 10, 25, 50];
 const ZIP = /^\d{5}$/;
 
 function Brand() {
-  return <span className="shrink-0 text-[15px] font-bold tracking-tight text-slate-900">Honest Healthcare</span>;
+  return (
+    <Link
+      to={{ search: '' }}
+      aria-label="Honest Healthcare, start a new search"
+      className="shrink-0 rounded text-[15px] font-bold tracking-tight text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-700"
+    >
+      Honest Healthcare
+    </Link>
+  );
 }
 
 function RadiusPicker({ radiusMi, onChange }) {
