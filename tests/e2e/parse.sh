@@ -186,7 +186,7 @@ echo "$OUT" | grep -q "49046-GAN008 has no rates, so nothing is published for it
 echo "→ a failed newer copy keeps its network's rates, marked stale"
 cp data-test/raw/e2e_http/pathway.json.gz data-test/raw/e2e_http/GA_PATHWAY.json.gz
 touch -t 202611020400 data-test/raw/e2e_http/GA_PATHWAY.json.gz
-docker compose exec -T ingestion go run . parse -test -files GA_PATHWAY.json.gz >/dev/null 2>&1
+docker compose exec -T ingestion go run . parse -test -targets "$BOTH" -files GA_PATHWAY.json.gz >/dev/null 2>&1
 cut_pathway 202611030400
 parse_both >/dev/null || { echo "FAIL: a failed newer copy stopped parse"; exit 1; }
 publish_both >/dev/null || { echo "FAIL: a failed newer copy stopped the publish step"; exit 1; }
