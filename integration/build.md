@@ -53,7 +53,7 @@ Who prices a service where follows the rules on #135 ([reading groups versus pla
 - [`biller_doctors`](inputs/biller_doctors.py) keeps, for each billing NPI with a rate for a service, the doctors Medicare or Medicaid shows billing that service ([Medicaid](../ingestion/reference/medicaid.md) says no place, so it never makes a doctor an office one), by its own code and its family's `evidence_codes`: those on the rosters the rate covers, and the biller itself when it bills under a doctor's own NPI.
   `biller_rates` takes them as its evidence, and `prices` as the clinicians on each row.
 - [`biller_rates`](inputs/biller_rates.py) keeps a network's outpatient professional rates for each service, each for the bill in its family that names its modifier, by the billing NPI each covers.
-  A service keeps only its lines for the best place of service its family reads that any of them names on the network.
+  A service keeps only its lines for the best place of service its family reads that any of them names on the network, and codes a family joins with "|" rank equal, so a lab test keeps both an independent lab's rates and an office's.
   A rate under the file's shared labels is used only where the network's own labels have none for the biller, service and bill.
   A biller appears if it has a doctor in `biller_doctors` for that service, or if its NPPES primary specialty code registers it as a center for the service's family.
   Only those billers' rates are carried roster by roster ([`candidate_billers`](inputs/candidate_billers.py)), since a large roster's other billers never appear.
