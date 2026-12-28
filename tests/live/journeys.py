@@ -37,7 +37,7 @@ BLUE_VALUE = "45334-GAN001"
 SILVER = "45334GA0020002"  # Anthem Silver Blue Value HMO 4000, Rosa's plan here
 CANARY_70551 = 180.49  # brain MRI at The Emory Clinic on Blue Value - must not move without a known reason
 EMORY_CLINIC = "1396798229"
-GOLD_PATHWAY = "49046GA0700055"  # Anthem Gold Pathway PCP Copay Choice HMO 1200, Sam's plan here
+GOLD_PATHWAY = "49046GA0700021"  # Anthem Gold Pathway HMO 1350, Sam's plan here
 GRADY = "110079"
 EMORY_MIDTOWN = "110078"
 EMORY_HOSPITAL = "110010"
@@ -45,10 +45,10 @@ EYE_PHYSICIANS = "1720011422"  # Eye Physicians and Surgeons, a surgery center
 DERMATOLOGY_ASSOCIATES = "1063560803"  # Dermatology Associates of Georgia
 GRADY_70551 = 1314.29  # brain MRI at Grady on Pathway: the hospital's fee in the plan's file plus the reading
 PEACHTREE_IMMEDIATE_CARE = "1235573841"
-# Anthem Catastrophic Pathway Guided Access HMO 10600 First 3 PCP Visits $40, Jordan's plan here
-GUIDED_CATASTROPHIC = "49046GA0700010"
-AMBETTER_SILVER = "70893GA0010077"  # Ambetter Standard Silver HMO $6000 $40, on Premier, Lee's plan here
-INDEPENDENT_PT = "1356494686"  # Independent Physical Therapy of Georgia
+# Anthem Catastrophic Pathway HMO 12000 First 3 PCP Visits $40, Jordan's plan here
+CATASTROPHIC_PATHWAY = "49046GA0700001"
+AMBETTER_SILVER = "70893GA0010077"  # Ambetter Signature Silver HMO $6000 $40, on Premier, Lee's plan here
+INDEPENDENT_PT = "1669639332"  # Independent Physical Therapy of Georgia
 SLOW_CALL_MS = 1500   # a single API call slower than this gets flagged (not a failure)
 
 _calls = []  # (path, ms) for the journey currently running - reset per journey
@@ -210,14 +210,14 @@ def j19(api):
         got[who] = {e["part"]: e for e in body.get("extra_bills") or []}
     sam, rosa = got["Sam"], got["Rosa"]
     checks = [
-        (sam.get("anesthesia", {}).get("typical") == 232.5, f"Sam's anesthesia is {sam.get('anesthesia')} (want usually 232.5)"),
-        (sam.get("pathology", {}).get("typical") == 98.95, f"Sam's lab exam is {sam.get('pathology')} (want usually 98.95)"),
+        (sam.get("anesthesia", {}).get("typical") == 228.18, f"Sam's anesthesia is {sam.get('anesthesia')} (want usually 228.18)"),
+        (sam.get("pathology", {}).get("typical") == 98.43, f"Sam's lab exam is {sam.get('pathology')} (want usually 98.43)"),
         (rosa.get("pathology", {}).get("typical") == 48.78, f"Rosa's lab exam is {rosa.get('pathology')} (want usually 48.78)"),
         (rosa.get("anesthesia", {}).get("typical", 0) is None and "no rate" in rosa.get("anesthesia", {}).get("note", ""),
          "Rosa's plan lists no anesthesia rate, and says so"),
     ]
     bad = [msg for ok, msg in checks if not ok]
-    return (not bad), ("; ".join(bad) if bad else "Sam: anesthesia ~$232, lab ~$99 · Rosa: lab ~$49, no anesthesia rate")
+    return (not bad), ("; ".join(bad) if bad else "Sam: anesthesia ~$228, lab ~$98 · Rosa: lab ~$49, no anesthesia rate")
 
 
 def j20(api):
@@ -255,7 +255,7 @@ def j21(api):
 
 def j22(api):
     """Jordan: a primary care visit on a catastrophic plan, whose copay covers only its first visits."""
-    body, status = get(api, "/find-care", service_id="visit-return-20", plan_id=GUIDED_CATASTROPHIC, zip="30322",
+    body, status = get(api, "/find-care", service_id="visit-return-20", plan_id=CATASTROPHIC_PATHWAY, zip="30322",
                        specialty="primary_care")
     rows = (body or {}).get("results") or []
     clinic = next((r for r in rows if r["place_id"] == EMORY_CLINIC), None)
@@ -285,7 +285,7 @@ JOURNEYS = [
     ("J9", "Rosa - physical therapy", one_bill("therapy-exercise", "therapy", EMORY_CLINIC, 27.64, ["therapy"])),
     ("J10", "Rosa - a lab test", one_bill("lab-cbc-basic", "test", EMORY_CLINIC, 6.47, ["lab"])),
     ("J11", "Sam - a colonoscopy at a hospital", procedure(
-        "colonoscopy", GOLD_PATHWAY, EMORY_MIDTOWN, [("facility", 2678.54, "hospital"), ("surgeon", 594.1, "plan")])),
+        "colonoscopy", GOLD_PATHWAY, EMORY_MIDTOWN, [("facility", 2678.54, "hospital"), ("surgeon", 454.0, "plan")])),
     ("J12", "Rosa - a colonoscopy", procedure(
         "colonoscopy", SILVER, EMORY_CLINIC, [("facility", None, None), ("surgeon", 162.46, "plan")])),
     ("J13", "Sam - cataract surgery at a surgery center", procedure(
