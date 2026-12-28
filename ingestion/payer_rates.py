@@ -6,9 +6,9 @@ ingestion/etl/targets.yaml, or the one `--payer` names.
 A target in ingestion/etl/targets.yaml names a payer, Georgia exchange networks, the
 files that price them and the labels those files give them. A network's rates are the
 ones under one of its labels in the one parsed file its target names that the
-index links to the network's plans, by plan ID or product ID, and every plan on
-the network has to be linked to that file (ingestion/etl/mrf-model.md, "One plan,
-one contract"). Several targets can name one file, each taking its own labels.
+index links to the network's plans, by plan ID or product ID. A plan on the network
+the index doesn't link to that file isn't priced by it (ingestion/etl/mrf-model.md,
+"One plan, one contract"), so networks.parquet names it and no plan list offers it. Several targets can name one file, each taking its own labels.
 A target's shared labels, other labels in that file that price the plan's
 members without its name, add all their rates with the groups they cover;
 `own_label` says which rates are under the network's own labels.
@@ -99,7 +99,7 @@ def publish(data_dir, out_dir, payer, targets_path=TARGETS_PATH):
         _targets(con, data_dir, payer, targets_path)
         _named_files(con, data_dir, payer, targets_path)
         _network_files(con, data_dir, payer, targets_path)
-        _check_plans(con, data_dir, payer)
+        _unlinked_plans(con, data_dir, payer)
         _records(con, data_dir, payer)
         _networks(con)
         paths = {"rates": _read(data_dir, _RAW_RATES, payer), "groups": _read(data_dir, _RAW_GROUPS, payer),
@@ -238,21 +238,21 @@ def _network_files(con, data_dir, payer, targets_path):
                          f"(ingestion/etl/mrf-model.md#one-plan-one-contract). Name only the one that does")
 
 
-def _check_plans(con, data_dir, payer):
-    """Every plan on a target network is priced by the network's file, so the
-    index has to link each one to that file, by plan ID or product ID."""
-    unlinked = con.execute(f"""
-        SELECT DISTINCT p.plan_id, p.network_id, f.file_id
+def _unlinked_plans(con, data_dir, payer):
+    """`unlinked`: the plans on each priced network that the index doesn't link to
+    the network's file, by plan ID or product ID, as one sorted list per network.
+    Georgia's plan file can be ahead of the index at the turn of a plan year: a new
+    plan isn't in the index yet, or one that moved here is still linked to its old
+    network's file. Nothing says this file prices such a plan, so it is left out,
+    and the network's other plans are published."""
+    con.execute(f"""
+        CREATE TEMP TABLE unlinked AS
+        SELECT p.network_id, list(DISTINCT p.plan_id ORDER BY p.plan_id) AS plans
         FROM {_read(data_dir, _EXCHANGE_PLANS)} p JOIN network_files f USING (network_id)
         WHERE NOT EXISTS (SELECT 1 FROM {_read(data_dir, _INDEX_LINKS, payer)} l
                           WHERE l.file_id = f.file_id AND {_LINKS_PLAN})
-        ORDER BY p.plan_id
-    """).fetchone()
-    if unlinked:
-        plan, net, file_id = unlinked
-        raise SystemExit(f"the index doesn't link {plan} to file {file_id}, which prices its "
-                         f"network {net}, so that file's rates aren't its contract "
-                         f"(ingestion/etl/mrf-model.md#one-plan-one-contract)")
+        GROUP BY p.network_id
+    """)
 
 
 def _records(con, data_dir, payer):
@@ -282,6 +282,7 @@ def _networks(con):
     parse failed or skipped it; or `missing`, because no parsed file prices it,
     and then it has none. `file` is the file they're from, `file_updated_at`
     when the payer updated that copy, and `reason` says why they aren't current.
+    `unlinked_plans` lists the plans on it that file doesn't price.
     A run with no network priced stops the step: everything after it needs one."""
     files = con.execute("""
         SELECT n.network_id, t.patterns, n.file_id, n.name, n.file_id IN (SELECT file_id FROM network_files
@@ -313,8 +314,9 @@ def _networks(con):
     con.executemany("INSERT INTO statuses VALUES (?, ?, ?, ?, ?)", rows)
     con.execute("""
         CREATE TEMP TABLE networks AS
-        SELECT s.network_id, s.status, s.file, r.rates_from AS file_updated_at, s.reason
-        FROM statuses s LEFT JOIN records r USING (file_id)
+        SELECT s.network_id, s.status, s.file, r.rates_from AS file_updated_at, s.reason,
+               coalesce(u.plans, []) AS unlinked_plans
+        FROM statuses s LEFT JOIN records r USING (file_id) LEFT JOIN unlinked u USING (network_id)
     """)
     if all(status == "missing" for _, status, *_ in rows):
         raise SystemExit("no target network has rates, so there's nothing to publish:\n" + "\n".join(
@@ -338,25 +340,33 @@ def _why(candidate, patterns):
 
 def warning(out_dir, payer):
     """What the published networks.parquet under `out_dir` says about every
-    network of `payer` whose rates aren't from its latest copy, as a banner, or ""."""
+    network of `payer` whose rates aren't from its latest copy, or that leaves out
+    a plan, as a banner, or ""."""
     con = duckdb.connect()
     con.execute("SET TimeZone = 'UTC'")
     rows = con.execute(f"""
         SELECT network_id, status, file, strftime(file_updated_at, '%Y-%m-%d'), reason
         FROM '{out_dir}/networks.parquet' WHERE status != 'current' ORDER BY network_id
     """).fetchall()
+    left_out = con.execute(f"""
+        SELECT network_id, file, array_to_string(unlinked_plans, ', ')
+        FROM '{out_dir}/networks.parquet' WHERE len(unlinked_plans) > 0 ORDER BY network_id
+    """).fetchall()
     con.close()
-    if not rows:
+    if not rows and not left_out:
         return ""
     label = payer.capitalize()
-    lines = [f"⚠️  NETWORKS WITHOUT RATES FROM {label.upper()}'S LATEST COPY"]
+    lines = [f"⚠️  NETWORKS WITHOUT RATES FROM {label.upper()}'S LATEST COPY"] if rows else []
     for net, status, file, as_of, reason in rows:
         if status == "missing":
             lines.append(f"{net} has no rates, so nothing is published for it: {reason}")
         else:
             lines.append(f"{net}'s rates are from the copy of {file} {label} updated on "
                          f"{as_of or 'a date it did not give'}: {reason}")
-    lines.append("Every other network is published as usual.")
+    if left_out:
+        lines.append(f"⚠️  PLANS {label.upper()}'S INDEX DOESN'T LINK TO THEIR NETWORK'S FILE")
+        lines += [f"{net} leaves out {plans}, which the index doesn't link to {file}" for net, file, plans in left_out]
+    lines.append("Every other network and plan is published as usual.")
     return "\n".join([f"╔{_BAR}", *(f"║ {line}" for line in lines), f"╚{_BAR}"])
 
 

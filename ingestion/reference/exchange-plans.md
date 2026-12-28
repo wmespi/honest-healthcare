@@ -23,7 +23,7 @@ plan's real name, such as Anthem Silver Blue Value HMO 4000.
 
 `etl parse` reads `exchange_plans_ga.parquet` to turn the exchange networks in
 [`ingestion/etl/targets.yaml`](../etl/targets.yaml) into plan IDs and parse the files that price
-them ([ingestion/etl/parse.md](../etl/parse.md#target-selection)), and to check that the index links every plan on a network to the file that prices it when
+them ([ingestion/etl/parse.md](../etl/parse.md#target-selection)), and to name the plans the index doesn't link to their network's file when
 parse publishes the rates by network; `make build` reads all four for the
 find-care plans, networks, premiums and cost sharing ([integration/build.md](../../integration/build.md#the-find-care-tables)).
 

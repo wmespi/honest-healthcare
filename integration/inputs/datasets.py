@@ -101,9 +101,11 @@ def own_first(*by):
 # Each target network the payer's rates are for, with or without rates: `status` says
 # they're from the payer's latest copy of `file` (`current`), from an earlier copy
 # (`stale`), or that it has none (`missing`), `file_updated_at` when the payer updated
-# the copy they're from, and `reason` why they aren't current.
+# the copy they're from, `reason` why they aren't current, and `unlinked_plans` the plans
+# on it the payer's index doesn't say `file` prices.
 PAYER_NETWORKS = Dataset("payer_rates/*/networks.parquet", "make parse", {
-    "network_id": V, "status": V, "file": V, "file_updated_at": "TIMESTAMP WITH TIME ZONE", "reason": V},
+    "network_id": V, "status": V, "file": V, "file_updated_at": "TIMESTAMP WITH TIME ZONE", "reason": V,
+    "unlinked_plans": "VARCHAR[]"},
     key=["network_id"])
 # Georgia's exchange networks (ingestion/reference/exchange-plans.md).
 EXCHANGE_NETWORKS = Dataset("reference/exchange_networks_ga.parquet", "make reference STEP=exchange-plans", {

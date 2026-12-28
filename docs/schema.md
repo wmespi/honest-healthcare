@@ -96,11 +96,12 @@ What ingestion hands integration: each target network's rates, keyed on Georgia'
 | `rates.parquet` | `network_id`, `group_set_id`, `billing_code_type`, `billing_code`, `negotiation_arrangement`, `negotiated_type`, `negotiated_rate`, `expiration_date`, `service_code`, `billing_class`, `modifier`, `setting`, `own_label` (true under the network's own labels, false under its file's shared labels) |
 | `rate_groups.parquet` | `network_id`, `group_set_id`, `provider_group_id`, unique together |
 | `rosters.parquet` | `network_id`, `provider_group_id`, `npi`, `tin_type`, `tin_value` |
-| `networks.parquet` | `network_id`, unique, `status`, `file`, `file_updated_at`, `reason`: one row per target network, with or without rates |
+| `networks.parquet` | `network_id`, unique, `status`, `file`, `file_updated_at`, `reason`, `unlinked_plans`: one row per target network, with or without rates |
 
 The columns keep CMS's Transparency in Coverage names, as `data/raw/<payer>/` has them.
 `networks` says whether a network's rates are `current`, from the payer's latest copy of `file`; `stale`, from an earlier copy, because the latest failed to parse or was skipped; or `missing`, when it has none in the other three files and `file` is empty.
 `file_updated_at` is when the payer updated the copy they're from, and `reason` says why they aren't current.
+`unlinked_plans` lists the plans on the network that the payer's index doesn't link to `file`, which the build leaves out.
 A rate's `group_set_id` lists the provider groups it covers in `rate_groups`, and each group's roster lists its doctors (`npi`) and its billing ID (`tin_value`, an NPI or EIN by `tin_type`).
 `rosters` runs to hundreds of millions of rows, every doctor in every group a network's rates use, so it's written as streamed, in no order.
 
