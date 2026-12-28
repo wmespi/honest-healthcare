@@ -1,6 +1,6 @@
 """plans.parquet: one row per plan on a network with prices, from Georgia's
 exchange plan file."""
-from integration.inputs.datasets import EXCHANGE_COST_SHARING, EXCHANGE_PLANS, without_company_form
+from integration.inputs.datasets import EXCHANGE_COST_SHARING, EXCHANGE_PLANS, PAYER_NETWORKS, without_company_form
 from integration.table import Table
 
 
@@ -17,7 +17,8 @@ class Plans(Table):
     without a company form at its end ("Alliant Health Plans, Inc." is "Alliant
     Health Plans"). `deductible` is the standard
     version's in-network deductible for one person, in dollars. A plan is priced
-    by its network's rates."""
+    by its network's rates, so one the payer's index doesn't link to the network's
+    file isn't offered."""
     name = "plans"
     key = ["plan_id"]
     columns = {"plan_id": "VARCHAR", "name": "VARCHAR", "carrier": "VARCHAR",
@@ -33,6 +34,7 @@ class Plans(Table):
                    network_id, deductible, list_sort(list(plan_id)) AS plan_ids
             FROM {EXCHANGE_PLANS.read(data_dir)}
             WHERE network_id IN (SELECT network_id FROM networks WHERE prices_status != 'missing')
+              AND plan_id NOT IN (SELECT unnest(unlinked_plans) FROM {PAYER_NETWORKS.read(data_dir)})
             GROUP BY network_id, name, metal_level, deductible, needs_referral
         """
 

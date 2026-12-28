@@ -12,9 +12,9 @@ journey can start from one (coverage: `application/frontend/src/findCare/*.test.
 | Persona | Who | Plan |
 |---|---|---|
 | **Rosa** | 63, near retirement, individual HMO in Georgia - the primary use case ([AGENTS.md](../AGENTS.md)) | Anthem Silver Blue Value HMO 4000 (`45334GA0020002`), on Blue Value |
-| **Sam** | Downtown Atlanta, on one of the Pathway networks, whose files price hospitals' own fees | Anthem Gold Pathway PCP Copay Choice HMO 1200 (`49046GA0700055`), on Pathway |
-| **Jordan** | 26, on a catastrophic plan, whose copay covers only the first few primary care visits | Anthem Catastrophic Pathway Guided Access HMO 10600 First 3 PCP Visits $40 (`49046GA0700010`), on Pathway Guided Access |
-| **Lee** | Near Emory, insured by Ambetter rather than Anthem | Ambetter Standard Silver HMO $6000 $40 (`70893GA0010077`), on Premier |
+| **Sam** | Downtown Atlanta, on the Pathway network, whose file prices hospitals' own fees | Anthem Gold Pathway HMO 1350 (`49046GA0700021`), on Pathway |
+| **Jordan** | 26, on a catastrophic plan, whose copay covers only the first few primary care visits | Anthem Catastrophic Pathway HMO 12000 First 3 PCP Visits $40 (`49046GA0700001`), on Pathway |
+| **Lee** | Near Emory, insured by Ambetter rather than Anthem | Ambetter Signature Silver HMO $6000 $40 (`70893GA0010077`), on Premier |
 | **Dana** | Comparison shopper with no plan yet | none |
 
 ## Flow A - find imaging care
@@ -79,7 +79,7 @@ Expected for all: the place shows the facility's fee and the doctor's as separat
 | ID | Journey | Clickpath | Expected |
 |---|---|---|---|
 | J23 | Lee: cataract surgery | Eye surgery and injections → Cataract removal with a new lens → their plan | Emory University Hospital's surgeon's fee from the plan's file, which prices it only for the right or left eye, the highest of the groups whose surgeons CMS affiliates with the hospital, and the hospital's fee from its own price file, so the most they'd pay is the two together |
-| J24 | Lee: physical therapy | Physical and occupational therapy → Exercise therapy, per 15 minutes → their plan | Independent Physical Therapy of Georgia's rate for 15 minutes, which the plan's file gives only under a therapist's plan of care; their share is a copay |
+| J24 | Lee: physical therapy | Physical and occupational therapy → Exercise therapy, per 15 minutes → their plan | Independent Physical Therapy of Georgia's rate for 15 minutes, which the plan's file gives only under a therapist's plan of care; their share is a part of it after the deductible |
 
 ## No plan
 

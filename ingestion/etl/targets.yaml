@@ -78,32 +78,13 @@ targets:
     network_patterns:
       - "GA Blue Value HIX*"
 
-  - name: Anthem Pathway PCP Copay Choice
-    payer: anthem
-    # A second Georgia individual network, so the plan picker has a real choice.
-    # Same index shape as Blue Value.
-    exchange_networks:
-      - "49046-GAN008"
-    files:
-      - "GA_JBLDMEDTR01.json.gz"
-    network_patterns:
-      - "Pathway PCP Copay Choice*"
-    # Every provider group in the file carries a set of labels. Nearly all
-    # carry the exchange specialist label below, and a part of them also carry
-    # the plan's own. Hospitals' contracts sit on groups without the plan's own
-    # label (decision 1 on #191), so the exchange labels are published too.
-    # TRADITIONAL HEALTH PLAN and the program labels stay out because nothing
-    # ties them to the exchange plan.
-    shared_patterns:
-      - "EXCHANGES SPECIALIST*GATEKEEPER*ON INDIVIDUAL"
-      - "EXCHANGES PCP*GATEKEEPER*ON INDIVIDUAL"
-
-  # Anthem's other two Georgia exchange networks. The index links each to two
-  # files, one whose labels say ON INDIVIDUAL and one OFF; Georgia Access sells
-  # the on-exchange plans, so each target names the ON file. Neither file carries
-  # a label with the plan's name, only Anthem's exchange-wide labels, so those are
-  # the network's own. The program labels (urgent care, retail clinics, military)
-  # stay out, as above.
+  # Anthem's other Georgia exchange network, and a second one from Anthem in the
+  # plan picker. The index links it to two files, one whose labels say ON
+  # INDIVIDUAL and one OFF; Georgia Access sells the on-exchange plans, so the
+  # target names the ON file. The file carries no label with the plan's name, only
+  # Anthem's exchange-wide labels, so those are the network's own. The program
+  # labels (urgent care, retail clinics, military) stay out because nothing ties
+  # them to the exchange plan.
   - name: Anthem Pathway
     payer: anthem
     exchange_networks:
@@ -114,18 +95,8 @@ targets:
       - "EXCHANGES PCP*ON INDIVIDUAL"
       - "EXCHANGES SPC HOSPITAL ANCILLARY*ON INDIVIDUAL"
 
-  - name: Anthem Pathway Guided Access
-    payer: anthem
-    exchange_networks:
-      - "49046-GAN003"
-    files:
-      - "GA_HYMJMED0001.json.gz"
-    network_patterns:
-      - "EXCHANGES SPECIALIST*GATEKEEPER*ON INDIVIDUAL"
-      - "EXCHANGES PCP*GATEKEEPER*ON INDIVIDUAL"
-
-  # Ambetter (Centene), Georgia's issuer 70893. One file prices all five of its
-  # exchange networks, each under its own label, so five targets name the same
+  # Ambetter (Centene), Georgia's issuer 70893. One file prices all four of its
+  # exchange networks, each under its own label, so four targets name the same
   # file, read once. The index lists Georgia's plans by 10-character product ID
   # (70893GA001), which covers every plan under it. The date in the name changes
   # monthly. "Exchange Solutions" is another Centene issuer's, not a target.
@@ -164,15 +135,6 @@ targets:
       - "*_ambetter-ga_in-network.json"
     network_patterns:
       - "Exchange Select St Joseph Chandler"
-
-  - name: Ambetter Select Gwinnett Clinic
-    payer: ambetter
-    exchange_networks:
-      - "70893-GAN005"
-    files:
-      - "*_ambetter-ga_in-network.json"
-    network_patterns:
-      - "Exchange Select Gwinnett Clinic"
 
   # Alliant Health Plans, Georgia's issuer 83761. Two files, one per network. The
   # hoa file also prices Alliant's Tennessee plans (issuer 29854), whose

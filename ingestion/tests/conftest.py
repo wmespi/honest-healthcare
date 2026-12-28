@@ -186,6 +186,11 @@ class Payer:
         return con.execute(f"SELECT network_id, status, file, strftime(file_updated_at, '%Y-%m-%d'), reason "
                            f"FROM '{self.out}/networks.parquet' ORDER BY network_id").fetchall()
 
+    def unlinked_plans(self):
+        """{network: the plans it leaves out}, for each network that leaves out any."""
+        return dict(duckdb.connect().execute(f"SELECT network_id, unlinked_plans FROM '{self.out}/networks.parquet' "
+                                             f"WHERE len(unlinked_plans) > 0").fetchall())
+
 
 def _stem(name):
     """A file's name without `.json.gz` or `.json`, which names its parse record."""

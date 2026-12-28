@@ -28,7 +28,7 @@ class HospitalPlans(Table):
     """One row per hospital (`ccn`) and name its file uses, with the exchange
     networks the name means (`networks`), none when someone read it and found it
     isn't a plan on a network we price. A name can mean several networks that
-    share the hospital's contract, as Anthem's Pathway networks do.
+    share the hospital's contract, as Ambetter's networks do.
 
     A hospital's file names each rate's payer and plan in its own words, so a
     rate there prices a hospital's own fee only under a name someone has read.

@@ -183,11 +183,25 @@ def test_a_named_file_the_index_stopped_linking_stops_the_step(anthem):
         anthem.publish()
 
 
-def test_a_plan_the_index_doesnt_link_to_its_networks_file_stops_the_step(anthem):
+def test_a_plan_the_index_doesnt_link_to_its_networks_file_is_left_out(anthem):
+    anthem.publish()
+    assert anthem.unlinked_plans() == {}
+    rates = anthem.rows("rates")
+    anthem.plan("45334GA0020013", "45334-GAN001")
     anthem.plan("45334GA0020012", "45334-GAN001")
-    with pytest.raises(SystemExit, match=r"doesn't link 45334GA0020012 to file 21057, which prices "
-                                         r"its network 45334-GAN001"):
-        anthem.publish()
+    anthem.publish()
+    assert anthem.unlinked_plans() == {"45334-GAN001": ["45334GA0020012", "45334GA0020013"]}
+    assert anthem.rows("rates") == rates
+    assert ("45334-GAN001 leaves out 45334GA0020012, 45334GA0020013, which the index doesn't link to GA_BV.json.gz"
+            in warning(anthem.out, "anthem"))
+
+
+def test_a_plan_still_linked_to_its_old_networks_file_is_left_out(anthem):
+    # It moved to Blue Value's network, and the index still links it to Pathway's file.
+    anthem.plan("49046GA0700054", "45334-GAN001")
+    anthem.link(701, "49046GA0700054")
+    anthem.publish()
+    assert anthem.unlinked_plans() == {"45334-GAN001": ["49046GA0700054"]}
 
 
 def test_a_failed_check_leaves_the_last_rates_as_they_were(anthem):
@@ -241,7 +255,7 @@ def test_every_target_in_the_targets_file_names_networks_files_and_labels():
         assert nets and files and patterns, name
     assert target_payers() == ["anthem", "ambetter", "alliant", "oscar"]
     assert {n for name, nets, *_ in read_targets(payer="ambetter") for n in nets} == {
-        f"70893-GAN00{i}" for i in range(1, 6)}
+        f"70893-GAN00{i}" for i in range(1, 5)}
     assert {n for name, nets, *_ in read_targets(payer="alliant") for n in nets} == {
         "83761-GAN001", "83761-GAN002"}
     assert {n for name, nets, *_ in read_targets(payer="oscar") for n in nets} == {
@@ -274,12 +288,12 @@ def test_ambetters_one_plain_file_prices_each_of_its_networks_by_product_id(ambe
     assert warning(ambetter.out, "ambetter") == ""
 
 
-def test_a_plan_whose_product_the_index_doesnt_link_to_the_file_stops_the_step(ambetter):
+def test_a_plan_whose_product_the_index_doesnt_link_to_the_file_is_left_out(ambetter):
     ambetter.plan("70893GA0030099", "70893-GAN003")  # the same product, which the index lists
     ambetter.publish()
     ambetter.plan("70893GA0070001", "70893-GAN003")  # another product, which it doesn't
-    with pytest.raises(SystemExit, match="doesn't link 70893GA0070001 to file 5001, which prices its network 70893-GAN003"):
-        ambetter.publish()
+    ambetter.publish()
+    assert ambetter.unlinked_plans() == {"70893-GAN003": ["70893GA0070001"]}
 
 
 def test_a_pattern_that_matches_no_file_this_month_stops_the_step(ambetter):

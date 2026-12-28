@@ -7,7 +7,7 @@ Where the product is headed: [direction.md](direction.md) and epic [#191](https:
 ## Attribution
 
 - **`network_name` is not uniform across files.**
-  Some files carry a label with the plan's name (`"GA Blue Value HIX Individual Network"`), and others only Anthem's exchange-wide labels (`"EXCHANGES SPECIALIST GATEKEEPER ON INDIVIDUAL"`), which the Pathway and Pathway Guided Access files price their plans under.
+  Some files carry a label with the plan's name (`"GA Blue Value HIX Individual Network"`), and others only Anthem's exchange-wide labels (`"EXCHANGES SPECIALIST GATEKEEPER ON INDIVIDUAL"`), which the Pathway file prices its plans under.
   The parser writes every network a file carries, and nothing maps a label to a plan, so a target names its labels by hand (below).
 - **A target's `network_patterns` are hand-written** in
   [`ingestion/etl/targets.yaml`](../ingestion/etl/targets.yaml). The provider probe skips a file whose
@@ -168,10 +168,10 @@ Where the product is headed: [direction.md](direction.md) and epic [#191](https:
 - **Some hosts refuse a non-browser client, so their hospitals have no price file:** Northside's asset host, `sghs.org` and `adventhealth.com` ([hospital-rates.md](../ingestion/etl/hospital-rates.md)).
 - **Some hospitals' files can't be read, so `ingestion/etl/hospitals.yaml` leaves them out**: a dead link in the system's index (Taylor Regional, Effingham), a file that doesn't follow CMS's template (Bleckley, Elbert, Irwin, Jenkins), a spreadsheet (Early), a lookup site with no file (Upson), or one with no priced rows (Phoebe Worth).
   Psychiatric and federal hospitals aren't listed.
-- **Wellstar's files give each payer's rate as an algorithm with no dollar amount**, so its hospitals have no fee from their own files.
+- **Wellstar's files name no Anthem exchange plan** outside MCG, and don't say what Ambetter's Plus and St. Joseph's Candler SELECT networks pay, so its hospitals have no fee from their own files on those.
 - **Some locations in listed systems' indexes match no CCN in the hospital reference:** Emory Hospital Perry, Wellstar Windy Hill and NGMC Braselton ([hospital-rates.md](../ingestion/etl/hospital-rates.md)).
 - **A hospital's own fee for a plan often differs from the plan file's** where both price a code, so a fee from the hospital's file (`source` `hospital`) is the hospital's word for it, not the plan's.
-- **Some hospital billing NPIs with institutional rates in the Pathway networks' files price no hospital's fee**, because they match no hospital's building, and the build prints them.
+- **Some hospital billing NPIs with institutional rates in the Pathway network's file price no hospital's fee**, because they match no hospital's building, and the build prints them.
   Shepherd Center and Children's Healthcare of Atlanta at Hughes Spalding are not in the hospital reference.
   Wayne Memorial, Memorial Health University Medical Center, Polk Medical Center and Mountain Lakes Medical Center have a billing address that differs from the hospital reference's ([build.md](../integration/build.md#a-facilitys-own-fee)).
 - **Which labels price a plan beyond its own is hand-written, and the order between them is a rule we chose.**

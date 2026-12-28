@@ -350,8 +350,9 @@ families:
     centers:
       291U00000X: lab  # clinical medical laboratory
     # A plan's file prices a test at an independent lab (place of service 81)
-    # apart from one run in a doctor's office.
-    place_of_service: ["81", "11"]
+    # apart from one run in a doctor's office. Each rate is for its own billers, so
+    # the two rank equal: a network's one lab rate mustn't hide every office's.
+    place_of_service: ["81|11"]
 
   # A test the clinic does and reads itself, billed all in. Georgia's file has no
   # benefit for these, and a plan's summary puts them with its diagnostic tests.

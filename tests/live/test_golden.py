@@ -24,16 +24,14 @@ import pytest
 API_URL = os.environ.get("API_URL", "http://localhost:8000/api")
 BLUE_VALUE = "45334-GAN001"
 SILVER = "45334GA0020002"  # Anthem Silver Blue Value HMO 4000
-GOLD_PATHWAY = "49046GA0700055"  # Anthem Gold Pathway PCP Copay Choice HMO 1200
-GOLD_OPEN_PATHWAY = "49046GA0700021"  # Anthem Gold Pathway HMO 1350, on 49046-GAN001
-GOLD_GUIDED_ACCESS = "49046GA0700019"  # Anthem Gold Pathway Guided Access HMO 1350, on 49046-GAN003
-CATASTROPHIC_PATHWAY = "49046GA0700001"  # Anthem Catastrophic Pathway HMO 10600 First 3 PCP Visits $40
-AMBETTER_SILVER = "70893GA0010077"  # Ambetter Standard Silver HMO $6000 $40, on Premier (70893-GAN001)
-AMBETTER = ["70893-GAN001", "70893-GAN002", "70893-GAN003", "70893-GAN004", "70893-GAN005"]
-ALLIANT_SILVER = "83761GA0110025"  # SoloCare Standard Silver HMO $6000 40%, on 83761-GAN001
+GOLD_PATHWAY = "49046GA0700021"  # Anthem Gold Pathway HMO 1350, on 49046-GAN001
+CATASTROPHIC_PATHWAY = "49046GA0700001"  # Anthem Catastrophic Pathway HMO 12000 First 3 PCP Visits $40
+AMBETTER_SILVER = "70893GA0010077"  # Ambetter Signature Silver HMO $6000 $40, on Premier (70893-GAN001)
+AMBETTER = ["70893-GAN001", "70893-GAN002", "70893-GAN003", "70893-GAN004"]
+ALLIANT_SILVER = "83761GA0110025"  # SoloCare Silver HMO $6000 $30, on 83761-GAN001
 ALLIANT = ["83761-GAN001", "83761-GAN002"]
-OSCAR_SILVER = "58081GA0010052"  # Silver Classic Standard HMO $6000 $40, on 58081-GAN001
-OSCAR_GUIDED_SILVER = "58081GA0010057"  # Silver Classic Standard Guided Care HMO $6000 $40, on 58081-GAN002
+OSCAR_SILVER = "58081GA0010052"  # Silver Classic HMO $6000 $40, on 58081-GAN001
+OSCAR_GUIDED_SILVER = "58081GA0010057"  # Oscar Select with Gwinnett Clinic Silver Classic HMO $6000 $40, on 58081-GAN002
 OSCAR = ["58081-GAN001", "58081-GAN002"]
 NEAR_EMORY = {"plan_id": SILVER, "zip": "30322"}
 
@@ -76,16 +74,22 @@ def unpriced(client, plan_id):
 def test_the_build_holds(client):
     root = client.get("/health").json()
     assert [(n["network_id"], n["prices_status"]) for n in root["networks"]] == [
-        (n, "current") for n in [BLUE_VALUE, "49046-GAN001", "49046-GAN003", "49046-GAN008", *OSCAR, *AMBETTER,
+        (n, "current") for n in [BLUE_VALUE, "49046-GAN001", *OSCAR, *AMBETTER,
                                  *ALLIANT]]
-    assert root["rows"] == {"plans": 118, "services": 382, "families": 23, "places": 11661, "prices": 487260,
-                            "providers": 21465}
+    assert root["rows"] == {"plans": 121, "services": 382, "families": 23, "places": 11073, "prices": 321270,
+                            "providers": 20893}
 
 
 def test_each_insurer_goes_by_the_name_it_sells_under(client):
     assert {p["carrier"] for p in client.get("/plans").json()} == {
         "Anthem Blue Cross and Blue Shield", "Ambetter from Peach State Health Plan", "Alliant Health Plans",
         "Oscar Health Plan of Georgia"}
+
+
+def test_only_plans_their_networks_file_prices_are_offered(client):
+    # Anthem's index still links these two to the file of the network they left in 2027.
+    offered = {i for p in client.get("/plans").json() for i in (p["plan_id"], *p.get("plan_ids", []))}
+    assert SILVER in offered and not {"49046GA0700053", "49046GA0700054"} & offered
 
 
 def test_the_families_are_in_the_screens_order(client):
@@ -100,7 +104,7 @@ def test_the_families_are_in_the_screens_order(client):
 
 def test_a_brain_mri_near_emory_on_silver_4000(client):
     body = find_care(client, "mri-brain")
-    assert body["radius_mi"] == 5 and len(body["results"]) == 10
+    assert body["radius_mi"] == 5 and len(body["results"]) == 11
     clinic = next(p for p in body["results"] if p["place_id"] == "1396798229")
     assert clinic["name"] == "THE EMORY CLINIC INC"
     assert rates(clinic) == [("all_in", 180.49, "plan")]
@@ -155,7 +159,7 @@ def test_an_eye_exam_near_emory_is_an_eye_doctors_specialist_visit(client):
     cheapest = body["results"][0]
     assert (cheapest["name"], rates(cheapest)) == ("GEORGIA OPHTHALMOLOGY ASSOC PC", [("visit", 99.76, "plan")])
     assert all(re.search("Ophthalm|Optometr", p["specialty"]) for p in cheapest["providers"])
-    assert [(s["benefit"], s["copay"]) for s in body["cost_sharing"]] == [("specialist", 65.0)]
+    assert [(s["benefit"], s["copay"]) for s in body["cost_sharing"]] == [("specialist", 70.0)]
 
 
 def test_an_ekg_near_emory_is_one_bill_under_the_plans_diagnostic_tests(client):
@@ -190,7 +194,7 @@ def test_companies_billing_from_one_office_are_one_place(client):
     # takes the name of the one with rates for the most services.
     office = [p for p in find_care(client, "visit-return-20")["results"]
               if p["address"] == "235 PEACHTREE ST NE, NORTH TOWER, SUITE 2100"]
-    assert [(p["place_id"], p["name"]) for p in office] == [("1104875913", "EMERGINET SRMC, LLC")]
+    assert [(p["place_id"], p["name"]) for p in office] == [("1164480869", "EMERGINET SRMC, LLC")]
     assert office[0]["billers"] == ["CHEROKEE EMERGENCY SERVICES, LLC", "EMERGINET HENRY, LLC",
                                     "EMERGINET SRMC, LLC", "EMERGINET, LLC"]
 
@@ -225,8 +229,8 @@ def test_a_hospital_shows_the_surgeon_of_a_group_cms_affiliates_with_it(client):
     # CMS affiliates DeKalb Gastroenterology's doctors with it, so the bill is whole.
     body = find_care(client, "colonoscopy-screening-average-risk", plan_id=GOLD_PATHWAY)
     emory = next(p for p in body["results"] if p["place_id"] == "110010")
-    assert rates(emory) == [("facility", 2678.54, "hospital"), ("surgeon", 384.81, "plan")]
-    assert emory["max_rate"] == 3063.35 and "DEKALB GASTROENTEROLOGY ASSOCIATES" in emory["billers"]
+    assert rates(emory) == [("facility", 2678.54, "hospital"), ("surgeon", 455.0, "plan")]
+    assert emory["max_rate"] == 3133.54 and "DEKALB GASTROENTEROLOGY ASSOCIATES" in emory["billers"]
     # A practice never bills the facility's fee, so it says the facility bills its own.
     clinic = next(p for p in body["results"] if p["place_id"] == "1396798229")
     assert rates(clinic) == [("facility", None, None), ("surgeon", 231.21, "plan")]
@@ -242,23 +246,13 @@ def test_alliant_prices_a_hospitals_fee_in_its_own_file(client):
     assert piedmont["max_rate"] == 3242.09
 
 
-@pytest.mark.parametrize("plan_id, surgeon", [(OSCAR_SILVER, 715.87), (OSCAR_GUIDED_SILVER, 444.41)])
+@pytest.mark.parametrize("plan_id, surgeon", [(OSCAR_SILVER, 715.87), (OSCAR_GUIDED_SILVER, 520.7)])
 def test_each_oscar_network_prices_a_hospital_from_its_own_file(client, plan_id, surgeon):
     # Oscar's two networks share one product ID, and each is priced by its own
     # file, which gives Emory University Hospital's fee and its own surgeons' fees.
     body = find_care(client, "colonoscopy-screening-average-risk", plan_id=plan_id)
     emory = next(p for p in body["results"] if p["place_id"] == "110010")
     assert rates(emory) == [("facility", 2896.0, "plan"), ("surgeon", surgeon, "plan")]
-
-
-@pytest.mark.parametrize("plan_id", [GOLD_OPEN_PATHWAY, GOLD_GUIDED_ACCESS])
-def test_every_pathway_network_has_the_hospitals_fees(client, plan_id):
-    # Its own file gives Grady's fee, and Emory's own file gives Emory's under the
-    # name it uses for every Pathway network.
-    grady = next(p for p in find_care(client, "mri-brain", plan_id=plan_id)["results"] if p["place_id"] == "110079")
-    assert rates(grady) == [("facility", 1171.15, "plan"), ("reading", 143.14, "plan")]
-    emory = next(p for p in find_care(client, "xray-chest", plan_id=plan_id)["results"] if p["place_id"] == "110010")
-    assert rates(emory) == [("facility", 34.58, "hospital"), ("reading", None, None)]
 
 
 def test_a_catastrophic_plan_charges_its_copay_for_its_first_visits_only(client):
@@ -273,10 +267,9 @@ def test_a_brain_mri_carries_medicares_rates(client):
     assert brain["medicare_rate"] == 185.25 and brain["medicare_facility_rate"] == 243.77
 
 
-@pytest.mark.parametrize("plan_id", [GOLD_PATHWAY, GOLD_OPEN_PATHWAY, GOLD_GUIDED_ACCESS])
-def test_pathway_prices_every_service_near_emory_but_one_only_far_hospitals_price(client, plan_id):
+def test_pathway_prices_every_service_near_emory_but_one_only_far_hospitals_price(client):
     # Only hospitals' own files price it, and on Pathway none within 50 miles.
-    assert unpriced(client, plan_id) == ["joint-knee-scope-loose-body"]
+    assert unpriced(client, GOLD_PATHWAY) == ["joint-knee-scope-loose-body"]
 
 
 def test_blue_value_leaves_out_what_no_doctor_near_emory_shows_billing(client):
@@ -314,7 +307,7 @@ def test_ambetter_prices_what_its_file_gives_only_with_a_modifier_or_a_mislabele
                  if p["place_id"] == "110010")
     assert rates(emory) == [("facility", 4907.38, "hospital"), ("surgeon", 938.06, "plan")]
     therapy = next(p for p in find_care(client, "therapy-exercise", plan_id=AMBETTER_SILVER)["results"]
-                   if p["place_id"] == "1356494686")
+                   if p["place_id"] == "1669639332")
     assert rates(therapy) == [("therapy", 24.69, "plan")]
     piedmont = next(p for p in find_care(client, "stay-vaginal-delivery", plan_id=AMBETTER_SILVER)["results"]
                     if p["place_id"] == "110083")
@@ -324,9 +317,10 @@ def test_ambetter_prices_what_its_file_gives_only_with_a_modifier_or_a_mislabele
 def test_ambetter_leaves_out_what_no_doctor_near_emory_shows_billing(client):
     # Hospitals' own files price its facility fees, so what's left is mostly labs and counseling.
     gaps = unpriced(client, AMBETTER_SILVER)
-    assert len(gaps) == 13
-    assert {"counseling-group", "lab-hep-c"} <= set(gaps)
-    assert not {"therapy-massage", "counseling-family-with", "eye-cataract", "therapy-exercise", "surgery-vein-radiofrequency", "surgery-hernia-groin-open",
+    assert len(gaps) == 8
+    assert {"counseling-group", "lab-blood-gas"} <= set(gaps)
+    # Its one independent-lab rate for a strep test doesn't hide the clinics' own.
+    assert not {"lab-strep-rapid", "therapy-massage", "counseling-family-with", "eye-cataract", "therapy-exercise", "surgery-vein-radiofrequency", "surgery-hernia-groin-open",
                 "joint-knee-scope-meniscus", "stay-vaginal-delivery", "stay-knee-replacement"} & set(gaps)
 
 

@@ -16,6 +16,12 @@ def test_plans_are_every_plan_on_a_priced_network(corpus):
 
 
 
+def test_a_plan_the_index_doesnt_link_to_its_networks_file_isnt_offered(corpus):
+    corpus.network("45334-GAN001", "current", unlinked_plans=["45334GA0020008"])
+    assert corpus.build()["plans"] == 2
+    assert "45334GA0020008" not in {r[0] for t in ("plans", "premiums", "cost_sharing") for r in corpus.rows(t)}
+
+
 def test_one_design_sold_in_two_service_areas_is_one_plan(corpus):
     corpus.plan("45334GA0020001", "45334-GAN001", SILVER)
     corpus.premium("45334GA0020001", 1)

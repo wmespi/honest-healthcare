@@ -232,6 +232,13 @@ def test_a_service_keeps_only_the_best_place_of_service_its_family_lists_that_th
     assert rates(corpus, "mri-lower-back") == [("all_in", 500.0), ("reading", 200.0), ("scan", 300.0)]
 
 
+def test_a_familys_places_of_service_joined_by_a_bar_rank_equal(corpus):
+    corpus.family("mri", place_of_service=["81|11"])
+    corpus.scan_price(BV, 1, "72148", all_in=999, service_code="81")
+    # The network's one line at "81" leaves the office lines in place.
+    assert rates(corpus, "mri-lower-back") == [("all_in", 500.0), ("all_in", 999.0), ("reading", 200.0), ("scan", 300.0)]
+
+
 def test_a_bill_with_its_own_place_of_service_ranks_codes_joined_by_a_bar_equal(corpus):
     corpus.add_endoscopy()
     corpus.service("egd", "43235", family="endoscopy")

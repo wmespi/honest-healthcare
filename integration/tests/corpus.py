@@ -293,18 +293,19 @@ class Corpus:
         with open(self.hospital_plans_file, "w") as f:
             yaml.safe_dump(groups, f, sort_keys=False)
 
-    def network(self, network_id, status, as_of=OCT31, reason=None):
+    def network(self, network_id, status, as_of=OCT31, reason=None, unlinked_plans=()):
         """Say how fresh `network_id`'s rates are: `current`, `stale` or
         `missing`, from the payer's copy of `as_of`. A network with rates is
-        current, from its 31 October copy, unless this says otherwise."""
-        self.statuses[network_id] = (status, None if status == "missing" else as_of, reason)
+        current, from its 31 October copy, unless this says otherwise. `unlinked_plans`
+        are the plans on it the payer's index doesn't link to its file."""
+        self.statuses[network_id] = (status, None if status == "missing" else as_of, reason, list(unlinked_plans))
         self._write_networks()
 
     def _write_networks(self):
-        statuses = {r[0]: ("current", OCT31, None) for r in self.rates} | self.statuses
+        statuses = {r[0]: ("current", OCT31, None, []) for r in self.rates} | self.statuses
         self._queue(f"{self.root}/payer_rates/anthem/networks.parquet", d.PAYER_NETWORKS.columns,
-                    [(n, s, None if s == "missing" else "GA_FILE.json.gz", as_of, reason)
-                     for n, (s, as_of, reason) in sorted(statuses.items())])
+                    [(n, s, None if s == "missing" else "GA_FILE.json.gz", as_of, reason, unlinked)
+                     for n, (s, as_of, reason, unlinked) in sorted(statuses.items())])
 
     def roster(self, network_id, group_set, group, biller, *npis, tin_type="npi"):
         """Put provider group `group`, billing as `biller`, with doctors `npis`, in
