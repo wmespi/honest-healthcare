@@ -216,8 +216,8 @@ func TestSelectFiles_OneFileForSeveralTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 	amb := ts.ForPayer("ambetter")
-	if len(amb.Targets) != 5 {
-		t.Fatalf("shipped targets name %d Ambetter targets, want 5", len(amb.Targets))
+	if len(amb.Targets) != 4 {
+		t.Fatalf("shipped targets name %d Ambetter targets, want 4", len(amb.Targets))
 	}
 	name := "2026-10-27_centene-management-company-llc_ambetter-ga_in-network.json"
 	loc := "https://www.centene.com/x/" + name
@@ -225,10 +225,10 @@ func TestSelectFiles_OneFileForSeveralTargets(t *testing.T) {
 	writeIndex(t, ambetter, []core.IndexFile{f, {FileID: 9, Name: "other.json", Address: "https://x/other.json"}},
 		[]core.PlanLink{{FileID: f.FileID, PlanID: "70893GA001"}, {FileID: f.FileID, PlanID: "70893GA003"},
 			{FileID: f.FileID, PlanID: "70893GA006"}, {FileID: f.FileID, PlanID: "70893GA007"},
-			{FileID: f.FileID, PlanID: "70893GA009"}, {FileID: f.FileID, PlanID: "70893GA011"}})
+			{FileID: f.FileID, PlanID: "70893GA009"}})
 	planIDs := map[string][]string{
 		"70893-GAN001": {"70893GA0010001"}, "70893-GAN002": {"70893GA0030001"}, "70893-GAN003": {"70893GA0060001"},
-		"70893-GAN004": {"70893GA0070001"}, "70893-GAN005": {"70893GA0090001"},
+		"70893-GAN004": {"70893GA0070001"},
 	}
 
 	files, named, err := selectFiles(context.Background(), ambetter, Options{}, amb, planIDs)
@@ -238,8 +238,8 @@ func TestSelectFiles_OneFileForSeveralTargets(t *testing.T) {
 	if len(files) != 1 || len(named) != 1 || files[0].FileID != f.FileID {
 		t.Fatalf("selected %d files, named %d; want the one file once", len(files), len(named))
 	}
-	if len(named[0].Networks) != 5 || named[0].Pattern != "*_ambetter-ga_in-network.json" {
-		t.Errorf("the file prices %v by %q, want all five networks by the shipped pattern", named[0].Networks, named[0].Pattern)
+	if len(named[0].Networks) != 4 || named[0].Pattern != "*_ambetter-ga_in-network.json" {
+		t.Errorf("the file prices %v by %q, want all four networks by the shipped pattern", named[0].Networks, named[0].Pattern)
 	}
 
 	// The probe's labels are each network's own, exactly, so another issuer's

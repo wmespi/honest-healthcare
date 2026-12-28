@@ -241,7 +241,7 @@ def test_every_target_in_the_targets_file_names_networks_files_and_labels():
         assert nets and files and patterns, name
     assert target_payers() == ["anthem", "ambetter", "alliant", "oscar"]
     assert {n for name, nets, *_ in read_targets(payer="ambetter") for n in nets} == {
-        f"70893-GAN00{i}" for i in range(1, 6)}
+        f"70893-GAN00{i}" for i in range(1, 5)}
     assert {n for name, nets, *_ in read_targets(payer="alliant") for n in nets} == {
         "83761-GAN001", "83761-GAN002"}
     assert {n for name, nets, *_ in read_targets(payer="oscar") for n in nets} == {
