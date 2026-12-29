@@ -40,3 +40,14 @@ def test_the_real_specialties_file_loads_and_each_benefit_is_one_families_yaml_d
     listed = read_specialties()
     assert listed[0]["specialty"] == "primary_care"
     assert {s["benefit"] for s in listed} == {"primary_care", "specialist"}
+
+
+@pytest.mark.parametrize("codes, error", [
+    (["207Q00000X"], "taxonomy 207Q00000X is in primary_care and in not_visits"),
+    (["261QP2000X", "261QP2000X"], "not_visits must be a list of quoted codes, each once"),
+], ids=["a kind of doctor's code", "a repeat"])
+def test_a_not_visits_list_that_breaks_a_rule_stops_the_build(corpus, codes, error):
+    corpus.specialties["not_visits"] = codes
+    corpus.write_specialties()
+    with pytest.raises(SystemExit, match=error):
+        read_specialties(corpus.specialties_file, corpus.families_file)

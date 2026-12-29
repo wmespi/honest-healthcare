@@ -14,6 +14,12 @@
 #               An organization's code counts the same way, for a row whose
 #               clinicians give no kind: a clinic or center that names one kind
 #               is listed, and a multi-specialty or single-specialty group is not.
+#               Primary care's codes don't count at a specialty practice
+#               (integration/inputs/visit_kinds.py), since a family nurse
+#               practitioner's says what they trained in, not where they work.
+# `not_visits` is the NUCC codes of businesses that aren't offices someone books a
+# visit at. A practice whose every registration is one of them is under no kind,
+# whatever its clinicians are.
 specialties:
   - specialty: primary_care
     name: Primary care
@@ -233,3 +239,18 @@ specialties:
       - "2086S0105X"  # Surgery of the Hand (Surgery)
       - "2082S0105X"  # Surgery of the Hand (Plastic Surgery)
       - "204F00000X"  # Transplant Surgery
+not_visits:
+  - "208M00000X"  # Hospitalist
+  - "225100000X"  # Physical Therapist
+  - "2251X0800X"  # Orthopedic Physical Therapist
+  - "225X00000X"  # Occupational Therapist
+  - "235Z00000X"  # Speech-Language Pathologist
+  - "251F00000X"  # Home Infusion Agency
+  - "251G00000X"  # Community Based Hospice Care Agency
+  - "261QI0500X"  # Infusion Therapy Clinic/Center
+  - "261QP2000X"  # Physical Therapy Clinic/Center
+  - "261QR0400X"  # Rehabilitation Clinic/Center
+  - "207RH0002X"  # Hospice and Palliative Medicine (Internal Medicine)
+  - "207QH0002X"  # Hospice and Palliative Medicine (Family Medicine)
+  - "315D00000X"  # Inpatient Hospice
+  - "3336H0001X"  # Home Infusion Therapy Pharmacy

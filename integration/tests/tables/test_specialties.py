@@ -1,4 +1,6 @@
 """prices.specialties and families.specialties (integration/specialties.yaml)."""
+import pytest
+
 from integration.tests.corpus import BLUE_VALUE, office_visit_practice
 
 VISIT = (BLUE_VALUE, "office-visit-established")
@@ -90,3 +92,46 @@ def test_a_clinician_s_kind_wins_over_the_billers(corpus):
                taxonomy="207N00000X")
     corpus.build()
     assert visit_rows(corpus)[0][-1] == ["primary_care", "heart"]
+
+
+def at_a_practice(corpus, clinicians, name="FAMILY MEDICINE ASSOCIATES PC", registered="193200000X"):
+    """The row's kinds where the practice `name`, registered as `registered` (multi-specialty names
+    no kind), lists clinicians with these specialty codes."""
+    office_visit_practice(corpus)
+    npis = [2000000070 + i for i in range(len(clinicians))]
+    corpus.npis = [r for r in corpus.npis if r[0] not in (1000000070, 2000000070, 2000000071, 2000000072)]
+    corpus.npi(1000000070, name, "10 PEACHTREE ST NE", "ATLANTA", "303083001", taxonomy=registered)
+    for npi, code in zip(npis, clinicians):
+        corpus.npi(npi, "LEE", "10 PEACHTREE ST NE", "ATLANTA", "303083001", entity_type="individual", taxonomy=code)
+        if npi > 2000000072:
+            corpus.practices_at(npi, "10 PEACHTREE ST NE", "ATLANTA", "303083001")
+            corpus.billed(npi, "99213", "O")
+    corpus.roster(BLUE_VALUE, 70, 70, "1000000070", *npis)
+    corpus.taxonomy("363LF0000X", "Nurse Practitioner", "Family", "Family Nurse Practitioner")
+    corpus.taxonomy("261QP2000X", "Clinic/Center", "Physical Therapy", "Physical Therapy Clinic/Center")
+    corpus.specialties["specialties"][0]["taxonomies"].append("363LF0000X")
+    corpus.specialties["not_visits"] = ["261QP2000X"]
+    corpus.write_specialties()
+    corpus.build()
+    return visit_rows(corpus)[0][-1]
+
+
+FAMILY, HEART, NURSE = "207Q00000X", "207RC0000X", "363LF0000X"
+
+
+@pytest.mark.parametrize("clinicians, practice, kinds", [
+    ([NURSE, HEART], {"name": "PEACHTREE CENTER PC"}, ["heart"]),
+    ([NURSE, HEART, FAMILY], {"name": "PEACHTREE CENTER PC"}, ["primary_care", "heart"]),
+    ([NURSE], {"name": "PEACHTREE CENTER PC"}, ["primary_care"]),
+    ([NURSE, HEART], {"name": "PEACHTREE CENTER PC", "registered": FAMILY}, ["primary_care", "heart"]),
+    ([NURSE, HEART], {"name": "PEACHTREE PRIMARY CARE PC"}, ["primary_care", "heart"]),
+    ([NURSE], {"name": "PEACHTREE CENTER PC", "registered": HEART}, ["heart"]),
+    ([FAMILY, HEART, HEART, HEART], {"name": "PEACHTREE CENTER PC"}, ["heart"]),
+    ([FAMILY, HEART, HEART], {"name": "PEACHTREE CENTER PC"}, ["primary_care", "heart"]),
+    ([FAMILY, HEART], {"name": "PEACHTREE THERAPY PC", "registered": "261QP2000X"}, []),
+], ids=["a nurse beside only a specialist", "a nurse beside a family doctor too", "a nurse alone",
+        "registered as primary care", "named primary care", "a nurse at a practice registered as a specialist's",
+        "one family doctor among mostly one kind of specialist", "too few specialists to be about them",
+        "a physical therapy company"])
+def test_primary_care_is_where_someone_works_not_what_they_trained_in(corpus, clinicians, practice, kinds):
+    assert at_a_practice(corpus, clinicians, **practice) == kinds

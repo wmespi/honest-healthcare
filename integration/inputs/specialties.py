@@ -1,6 +1,7 @@
 """Build-only: the kinds of doctor in integration/specialties.yaml, which someone
 picks for a family that asks (families.yaml `asks_specialty`): each kind
-(specialties) and the NUCC codes that count as it (specialty_taxonomies)."""
+(specialties) and the NUCC codes that count as it (specialty_taxonomies), and the
+codes of businesses that aren't offices for visits (not_visits)."""
 import os
 
 import yaml
@@ -22,7 +23,7 @@ def read_specialties(path=SPECIALTIES_PATH, families_path=FAMILIES_PATH):
     def stop(why):
         raise SystemExit(f"{path}: {why}")
 
-    extra = sorted(set(model) - {"specialties"})
+    extra = sorted(set(model) - {"specialties", "not_visits"})
     if extra:
         stop(f"has sections the build doesn't use: {extra}")
     declared = read_families(families_path)["benefits"]
@@ -53,7 +54,31 @@ def read_specialties(path=SPECIALTIES_PATH, families_path=FAMILIES_PATH):
                             "taxonomies": codes})
     if not specialties:
         stop("lists no specialties")
+    for code in read_not_visits(path):
+        if code in owner:
+            stop(f"taxonomy {code} is in {owner[code]} and in not_visits")
     return specialties
+
+
+def read_not_visits(path=SPECIALTIES_PATH):
+    """The NUCC codes specialties.yaml lists as `not_visits`, or stop the build on
+    a list it can't use."""
+    with open(path, encoding="utf-8") as f:
+        codes = (yaml.safe_load(f) or {}).get("not_visits", [])
+    if not isinstance(codes, list) or not all(_text(c) for c in codes) or len(set(codes)) != len(codes):
+        raise SystemExit(f"{path}: not_visits must be a list of quoted codes, each once")
+    return codes
+
+
+def _still_listed(con, data_dir, table):
+    """Stop the build if NUCC stops listing a code in `table`, so a retired one
+    can't drop out silently."""
+    missing = [c for (c,) in con.execute(f"""
+        SELECT taxonomy_code FROM {table}
+        WHERE taxonomy_code NOT IN (SELECT taxonomy_code FROM {NUCC_TAXONOMY.read(data_dir)})
+        ORDER BY 1""").fetchall()]
+    if missing:
+        raise SystemExit(f"{table}: NUCC no longer lists {missing}; decide what replaces them")
 
 
 class Specialties(FromYaml):
@@ -87,9 +112,18 @@ class SpecialtyTaxonomies(FromYaml):
                 for code in s["taxonomies"]]
 
     def check(self, con, data_dir):
-        missing = [c for (c,) in con.execute(f"""
-            SELECT taxonomy_code FROM specialty_taxonomies
-            WHERE taxonomy_code NOT IN (SELECT taxonomy_code FROM {NUCC_TAXONOMY.read(data_dir)})
-            ORDER BY 1""").fetchall()]
-        if missing:
-            raise SystemExit(f"specialty_taxonomies: NUCC no longer lists {missing}; decide what replaces them")
+        _still_listed(con, data_dir, "specialty_taxonomies")
+
+
+class NotVisits(FromYaml):
+    """One row per NUCC code of a business that isn't an office someone books a
+    visit at."""
+    name = "not_visits"
+    key = ["taxonomy_code"]
+    columns = {"taxonomy_code": "VARCHAR"}
+
+    def rows(self):
+        return [[code] for code in read_not_visits(self.path)]
+
+    def check(self, con, data_dir):
+        _still_listed(con, data_dir, "not_visits")
