@@ -178,6 +178,70 @@ describe('find care', () => {
     expect(screen.getByRole('option')).toHaveTextContent('$7,500 deductible');
   });
 
+  describe('changing the plan from the results', () => {
+    const OTHER = { ...PLANS[1], plan_id: '58081GA0010001', name: 'Ambetter Bronze HMO 7500', carrier: 'Ambetter from Peach State',
+      deductible: 7500, detail: 'HMO' };
+    const planBox = () => screen.findByLabelText('What plan do you have?');
+
+    beforeEach(() => api.getPlans.mockResolvedValue({ data: [...PLANS, OTHER] }));
+
+    it('lists the plan\'s own company first, with the plan in use marked', async () => {
+      const user = userEvent.setup();
+      open(MRI);
+      await user.click(await planBox());
+      const options = screen.getAllByRole('option');
+      expect(options).toHaveLength(3);
+      expect(options[0]).toHaveTextContent('Change insurance companyAnthem Blue Cross and Blue Shield');
+      expect(within(options[1]).getByLabelText('Your plan')).toBeInTheDocument();
+      expect(within(options[2]).queryByLabelText('Your plan')).toBeNull();
+    });
+
+    it('goes to another company\'s plans, and picking one prices the same search on it', async () => {
+      const user = userEvent.setup();
+      open(MRI);
+      await user.click(await planBox());
+      await user.click(screen.getByRole('option', { name: /Change insurance company/ }));
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
+        'Anthem Blue Cross and Blue Shield2 plans', 'Ambetter from Peach State1 plan']);
+      await user.click(screen.getByRole('option', { name: /Ambetter/ }));
+      await user.click(screen.getByRole('option', { name: /\$7,500 deductible/ }));
+      await waitFor(() => expect(api.getFindCare).toHaveBeenLastCalledWith(
+        { serviceId: 'mri-lower-back', planId: OTHER.plan_id, zip: '30322', radiusMi: null, sort: 'price' }));
+      expect(await planBox()).toHaveValue('Bronze · $7,500 deductible · HMO');
+    });
+
+    it('steps back from the companies with Escape, and forgets one looked at but not picked from', async () => {
+      const user = userEvent.setup();
+      open(MRI);
+      await user.click(await planBox());
+      await user.click(screen.getByRole('option', { name: /Change insurance company/ }));
+      await user.keyboard('{Escape}');
+      expect(screen.getAllByRole('option')).toHaveLength(3);
+      await user.click(screen.getByRole('option', { name: /Change insurance company/ }));
+      await user.click(screen.getByRole('option', { name: /Ambetter/ }));
+      await user.tab();
+      await user.click(await planBox());
+      expect(screen.getAllByRole('option')[0]).toHaveTextContent('Anthem Blue Cross and Blue Shield');
+      expect(api.getFindCare).toHaveBeenCalledTimes(1);
+    });
+
+    it('searches every company\'s plans when something is typed, by company too', async () => {
+      const user = userEvent.setup();
+      open(MRI);
+      await user.type(await planBox(), 'ambetter');
+      expect(screen.getAllByRole('option')).toHaveLength(1);
+      expect(screen.getByRole('option')).toHaveTextContent('$7,500 deductibleHMOAmbetter from Peach State');
+    });
+
+    it('starts a new search from the name at the top', async () => {
+      const user = userEvent.setup();
+      open(MRI);
+      await user.click(await screen.findByRole('link', { name: /start a new search/ }));
+      expect(await screen.findByText(/know the most you could pay/i)).toBeInTheDocument();
+      expect(screen.getByLabelText('What care do you need?')).toHaveValue('');
+    });
+  });
+
   it('asks for a five-digit ZIP code and a plan before searching', async () => {
     const user = userEvent.setup();
     open();

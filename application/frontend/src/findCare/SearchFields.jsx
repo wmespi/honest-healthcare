@@ -37,12 +37,14 @@ export function SearchFields({ services, families = [], plans, serviceId, zip, p
   const [planText, setPlanText] = useState(initialPlan ? planLabel(initialPlan) : '');
   const [error, setError] = useState(null);
   // The start card asks for the insurance company first, filled in when there's only one,
-  // and offers that company's plans. The header has no room for it, so its plan list names
-  // a plan's carrier when the plans don't all share one.
+  // and offers that company's plans. The header has no room for it, so its plan list opens
+  // on the plan's own company and its first row leads to the others.
   const carriers = [...new Set(plans.map((p) => p.carrier))];
   const [carrier, setCarrier] = useState(initialPlan?.carrier ?? (carriers.length === 1 ? carriers[0] : null));
   const [carrierText, setCarrierText] = useState(carrier ?? '');
-  const planChoices = compact || !carrier ? plans : plans.filter((p) => p.carrier === carrier);
+  // Whether the header's plan list shows the companies instead of one company's plans.
+  const [choosingCarrier, setChoosingCarrier] = useState(false);
+  const changesCarrier = compact && carriers.length > 1;
 
   const familyName = (id) => families.find((f) => f.family === id)?.name;
   const typed = service && serviceText === service.name ? '' : serviceText;
@@ -64,6 +66,34 @@ export function SearchFields({ services, families = [], plans, serviceId, zip, p
       .map(({ family, count }) => ({
         id: `family:${family.family}`, label: family.name, detail: `${count} ${count === 1 ? 'service' : 'services'}`, keepOpen: true,
       }));
+  };
+
+  const planOptions = () => {
+    const query = plan && planText === planLabel(plan) ? '' : planText;
+    const searchesAll = changesCarrier && normalize(query);
+    if (changesCarrier && choosingCarrier && !searchesAll) {
+      return carriers.map((c) => {
+        const count = plans.filter((p) => p.carrier === c).length;
+        return { id: `carrier:${c}`, label: c, detail: `${count} ${count === 1 ? 'plan' : 'plans'}`, keepOpen: true };
+      });
+    }
+    const choices = searchesAll || !carrier ? plans : plans.filter((p) => p.carrier === carrier);
+    const listed = suggest(choices, query, (p) => `${p.carrier} ${p.name} ${planLabel(p)} ${p.deductible}`,
+      (p) => ({
+        id: `plan:${p.plan_id}`,
+        badge: { text: p.tier, className: TIER_BADGE[p.tier] },
+        label: `${money(p.deductible)} deductible`,
+        detail: p.detail,
+        hint: searchesAll ? p.carrier : undefined,
+        current: p.plan_id === plan?.plan_id,
+      }));
+    return changesCarrier && !searchesAll
+      ? [{ id: 'companies', label: 'Change insurance company', detail: carrier, keepOpen: true }, ...listed]
+      : listed;
+  };
+  const resetPlanList = () => {
+    setChoosingCarrier(false);
+    if (compact) setCarrier(plan?.carrier ?? carrier);
   };
 
   const submit = (nextService, nextZip, nextPlan) => {
@@ -124,7 +154,6 @@ export function SearchFields({ services, families = [], plans, serviceId, zip, p
         placeholder="ZIP code"
         inputMode="numeric"
         text={zipText}
-        options={[]}
         invalid={error?.field === 'zip'}
         onTextChange={setZipText}
         onPick={() => {}}
@@ -170,26 +199,36 @@ export function SearchFields({ services, families = [], plans, serviceId, zip, p
         icon={ShieldCheck}
         placeholder={compact || carrier ? 'Your insurance plan' : 'Choose your insurance company first'}
         text={planText}
-        options={suggest(planChoices, plan && planText === planLabel(plan) ? '' : planText,
-          (p) => `${p.name} ${planLabel(p)} ${p.deductible}`,
-          (p) => ({
-            id: p.plan_id,
-            badge: { text: p.tier, className: TIER_BADGE[p.tier] },
-            label: `${money(p.deductible)} deductible`,
-            detail: p.detail,
-            hint: compact && carriers.length > 1 ? p.carrier : undefined,
-          }))}
+        options={planOptions()}
         invalid={error?.field === 'plan'}
         listClassName={compact ? 'left-auto w-[calc(100vw-2rem)] sm:w-[28rem]' : undefined}
         onTextChange={setPlanText}
+        onEscape={() => {
+          if (!choosingCarrier) return false;
+          resetPlanList();
+          return true;
+        }}
         onPick={(option) => {
-          const picked = plans.find((p) => p.plan_id === option.id);
+          if (option.id === 'companies') {
+            setChoosingCarrier(true);
+            return;
+          }
+          if (option.id.startsWith('carrier:')) {
+            setCarrier(option.id.slice('carrier:'.length));
+            setChoosingCarrier(false);
+            return;
+          }
+          const picked = plans.find((p) => p.plan_id === option.id.slice('plan:'.length));
           setPlan(picked);
+          setChoosingCarrier(false);
           setPlanText(planLabel(picked));
           setError(null);
           if (compact) submit(service, zipText, picked);
         }}
-        onBlur={() => setPlanText(plan ? planLabel(plan) : '')}
+        onBlur={() => {
+          setPlanText(plan ? planLabel(plan) : '');
+          resetPlanList();
+        }}
         onEnter={() => submit(service, zipText, plan)}
       />
     </>
@@ -197,7 +236,7 @@ export function SearchFields({ services, families = [], plans, serviceId, zip, p
 
   if (compact) {
     return (
-      <div className="relative grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex">
+      <div className="relative grid min-w-0 flex-1 grid-cols-[7rem_minmax(0,1fr)] gap-2 sm:flex">
         {fields}
         {error && (
           <p role="alert" className="absolute left-0 top-full z-20 mt-1.5 rounded-lg bg-rose-50 px-3 py-1.5 text-sm text-rose-800 shadow-md ring-1 ring-rose-200">

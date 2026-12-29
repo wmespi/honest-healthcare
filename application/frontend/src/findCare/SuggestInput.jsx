@@ -1,7 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { clsx } from 'clsx';
+import { Check, ChevronDown } from 'lucide-react';
 
-// A text field with a pick list, used for the service, the location and the plan.
+// A text field with a pick list, used for the service, the insurance company and the plan,
+// and without one for the location.
 export function SuggestInput({
   label, hideLabel, icon, placeholder, inputMode, text, options, invalid, className, listClassName,
   onTextChange, onPick, onEnter, onEscape, onBlur,
@@ -14,7 +16,7 @@ export function SuggestInput({
   const inputRef = useRef(null);
   const listRef = useRef(null);
   const pointerAt = useRef(null);
-  const showList = open && options.length > 0;
+  const showList = open && options?.length > 0;
 
   // The list stops above the bottom of what's visible, a phone's keyboard included,
   // and scrolls within that.
@@ -117,11 +119,13 @@ export function SuggestInput({
           }}
           onKeyDown={onKeyDown}
           className={clsx(
-            'h-11 w-full truncate rounded-xl border bg-white pl-10 pr-3 text-[15px] text-slate-900 outline-none transition-colors placeholder:text-slate-400',
+            'h-11 w-full truncate rounded-xl border bg-white pl-10 text-[15px] text-slate-900 outline-none transition-colors placeholder:text-slate-400',
             'focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/15',
+            options ? 'pr-9' : 'pr-3',
             invalid ? 'border-rose-400' : 'border-slate-200 hover:border-slate-300',
           )}
         />
+        {options && <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />}
       </div>
       {showList && (
         <ul
@@ -163,6 +167,7 @@ export function SuggestInput({
                 {option.detail && <span className="block text-sm text-slate-600">{option.detail}</span>}
                 {option.hint && <span className="mt-0.5 block text-xs text-slate-500">{option.hint}</span>}
               </span>
+              {option.current && <Check size={16} role="img" aria-label="Your plan" className="mt-0.5 shrink-0 text-emerald-700" />}
             </li>
           ))}
         </ul>
