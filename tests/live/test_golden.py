@@ -334,3 +334,12 @@ def test_quality_shows_only_where_a_cms_measure_fits(client):
 
 def test_a_search_needs_a_plan(client):
     assert client.get("/find-care", params={"service_id": "mri-brain", "zip": "30322"}).status_code == 422
+
+
+def test_primary_care_leaves_out_a_neurology_practice_with_a_family_nurse_practitioner(client):
+    def names(specialty):
+        body = find_care(client, "visit-return-20", plan_id=CATASTROPHIC_PATHWAY, specialty=specialty)
+        return {r["name"] for r in body["results"]}
+
+    assert "MIDTOWN NEUROLOGY, P.C." in names("brain_nerves")
+    assert "MIDTOWN NEUROLOGY, P.C." not in names("primary_care")

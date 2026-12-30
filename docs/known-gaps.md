@@ -99,6 +99,8 @@ Where the product is headed: [direction.md](direction.md) and epic [#191](https:
 - **An office visit is listed under a kind of doctor only where someone there names one.**
   A place whose clinicians are registered only as general nurse practitioners or physician assistants, and whose billing group names no kind either, such as a medical specialty clinic, is under no kind; `make build` lists the registrations that count as none ([integration/specialties.yaml](../integration/specialties.yaml)).
   A large system's practice can show under kinds its own doctors don't practice there, because its roster spans the system.
+- **A specialty office can still be under primary care where nothing on file says it's one.**
+  That is a nurse practitioner alone at a practice with no other doctors and no Georgia registration, such as an out-of-state infusion company, or at a large system's office where CMS lists no specialist, or a specialist registered in internal medicine who practices alone ([visit_kinds](../integration/inputs/visit_kinds.py)).
 - **A checkup's evidence is the checkup codes themselves in Medicaid, or Medicare's wellness visit.**
   Medicare doesn't pay the checkup codes, so a practice shows when Medicare has a doctor of its billing a wellness visit or Medicaid shows one billing a checkup code.
   A child's checkup has only Medicaid's, so a practice that sees few Medicaid children doesn't show for one.

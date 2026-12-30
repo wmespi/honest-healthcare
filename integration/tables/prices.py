@@ -71,11 +71,12 @@ class Prices(Table):
     own NPI isn't a clinician, and neither is a doctor with no Georgia NPPES
     record as a person. `specialties` is, for a family that asks which kind of
     doctor (families.yaml `asks_specialty`), the kinds (integration/specialties.yaml)
-    the row's `providers` practice, in that file's order. Where they give none (a
-    generic nurse practitioner, or no clinicians listed), it's the kinds of the
-    NPPES specialty codes of the row's billers' own NPIs, the practice or
-    organization behind the row. It's empty for any other family, and for a row
-    where neither gives a kind."""
+    the row's `providers` count as there (integration/inputs/visit_kinds.py), in that
+    file's order. Where they give none (a generic nurse practitioner, or no
+    clinicians listed), it's the kinds of the NPPES specialty codes of the
+    organizations billing for the row, else the kind the practice's doctors elsewhere
+    mostly are. It's empty for any other family, for a place that isn't an office for
+    visits, and for a row where none of these gives a kind."""
     name = "prices"
     key = ["network_id", "service_id", "place_id"]
     columns = {"network_id": "VARCHAR", "service_id": "VARCHAR", "place_id": "VARCHAR",
@@ -102,25 +103,34 @@ class Prices(Table):
             ),
             kinds AS (
                 SELECT network_id, service_id, place_id, list(specialty ORDER BY position) AS specialties
-                FROM (SELECT DISTINCT c.network_id, c.service_id, c.place_id, k.specialty, s.position
+                FROM (SELECT DISTINCT c.network_id, c.service_id, c.place_id, v.specialty, s.position
                       FROM (SELECT network_id, service_id, place_id, unnest(providers) AS npi FROM clinicians) c
                       JOIN service_list sl ON sl.service_id = c.service_id
                       JOIN family_list f ON f.family = sl.family AND f.asks_specialty
-                      JOIN {NPPES.read(data_dir)} n ON n.npi = c.npi
-                      JOIN specialty_taxonomies k ON k.taxonomy_code = n.taxonomy_code
-                      JOIN specialties s ON s.specialty = k.specialty)
+                      JOIN visit_kinds v ON v.place_id = c.place_id AND v.npi = c.npi
+                      JOIN specialties s ON s.specialty = v.specialty)
                 GROUP BY network_id, service_id, place_id
             ),
             biller_kinds AS (
                 SELECT network_id, service_id, place_id, list(specialty ORDER BY position) AS specialties
-                FROM (SELECT DISTINCT s.network_id, s.service_id, s.place_id, k.specialty, sp.position
+                FROM (SELECT DISTINCT s.network_id, s.service_id, s.place_id, sp.specialty, sp.position
                       FROM sites s
+                      JOIN visit_practices v ON v.place_id = s.place_id AND v.visits
                       JOIN service_list sl ON sl.service_id = s.service_id
                       JOIN family_list f ON f.family = sl.family AND f.asks_specialty
                       JOIN {NPPES.read(data_dir)} n ON n.npi = try_cast(s.biller AS BIGINT)
+                                                   AND n.entity_type = 'organization'
                       JOIN specialty_taxonomies k ON k.taxonomy_code = n.taxonomy_code
-                      JOIN specialties sp ON sp.specialty = k.specialty)
+                      JOIN specialties sp ON sp.specialty = k.specialty
+                      WHERE NOT (v.specialty_practice AND sp.benefit = 'primary_care'))
                 GROUP BY network_id, service_id, place_id
+            ),
+            practice_focus AS (
+                SELECT DISTINCT s.network_id, s.service_id, s.place_id, [v.focus] AS focus
+                FROM sites s
+                JOIN visit_practices v ON v.place_id = s.place_id AND v.visits AND v.focus IS NOT NULL
+                JOIN service_list sl ON sl.service_id = s.service_id
+                JOIN family_list f ON f.family = sl.family AND f.asks_specialty
             ),
             groups AS (
                 SELECT network_id, service_id, place_id, list(name ORDER BY name) AS billers
@@ -212,12 +222,13 @@ class Prices(Table):
             SELECT network_id, service_id, place_id, parts, several_rates,
                    coalesce(g.billers, []::VARCHAR[]) AS billers, coalesce(c.providers, []::BIGINT[]) AS providers,
                    CASE WHEN hospital THEN h.cash_price END AS cash_price,
-                   coalesce(kn.specialties, bk.specialties, []::VARCHAR[]) AS specialties
+                   coalesce(kn.specialties, bk.specialties, vp.focus, []::VARCHAR[]) AS specialties
             FROM shown
             LEFT JOIN groups g USING (network_id, service_id, place_id)
             LEFT JOIN clinicians c USING (network_id, service_id, place_id)
             LEFT JOIN kinds kn USING (network_id, service_id, place_id)
             LEFT JOIN biller_kinds bk USING (network_id, service_id, place_id)
+            LEFT JOIN practice_focus vp USING (network_id, service_id, place_id)
             LEFT JOIN hospital_cash h USING (service_id, place_id)
         """
 

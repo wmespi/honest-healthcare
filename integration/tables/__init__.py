@@ -27,7 +27,8 @@ from integration.inputs.facility_fees import FacilityFees, FacilityRates, Networ
 from integration.inputs.hospital_plans import HOSPITAL_PLANS_PATH, HospitalPlans
 from integration.inputs.hospitals import Hospitals
 from integration.inputs.measures import MEASURES_PATH, MeasureFits, Measures
-from integration.inputs.specialties import SPECIALTIES_PATH, Specialties, SpecialtyTaxonomies
+from integration.inputs.specialties import SPECIALTIES_PATH, NotVisits, Specialties, SpecialtyTaxonomies
+from integration.inputs.visit_kinds import VisitClinicians, VisitKinds, VisitPractices
 from integration.inputs.service_list import SERVICES_PATH, ServiceList
 from integration.inputs.service_sites import ServiceSites
 from integration.tables.cost_sharing import CostSharing
@@ -57,6 +58,7 @@ def inputs(services_path=SERVICES_PATH, hospital_plans_path=HOSPITAL_PLANS_PATH,
         Facilities(families_path),
         Specialties(specialties_path, families_path),
         SpecialtyTaxonomies(specialties_path, families_path),
+        NotVisits(specialties_path),
         ServiceList(services_path, families_path),
         Measures(measures_path, families_path),
         MeasureFits(measures_path, families_path),
@@ -69,6 +71,9 @@ def inputs(services_path=SERVICES_PATH, hospital_plans_path=HOSPITAL_PLANS_PATH,
         Hospitals(),
         BillerPlaces(),
         ServiceSites(),
+        VisitClinicians(),
+        VisitPractices(),
+        VisitKinds(),
         NetworkHospitals(),
         FacilityFees(),
         HospitalCash(),
