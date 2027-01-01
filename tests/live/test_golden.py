@@ -76,8 +76,8 @@ def test_the_build_holds(client):
     assert [(n["network_id"], n["prices_status"]) for n in root["networks"]] == [
         (n, "current") for n in [BLUE_VALUE, "49046-GAN001", *OSCAR, *AMBETTER,
                                  *ALLIANT]]
-    assert root["rows"] == {"plans": 121, "services": 382, "families": 23, "places": 11073, "prices": 321270,
-                            "providers": 20893}
+    assert root["rows"] == {"plans": 121, "services": 382, "families": 23, "places": 11088, "prices": 321911,
+                            "providers": 20914}
 
 
 def test_each_insurer_goes_by_the_name_it_sells_under(client):
@@ -229,8 +229,8 @@ def test_a_hospital_shows_the_surgeon_of_a_group_cms_affiliates_with_it(client):
     # CMS affiliates DeKalb Gastroenterology's doctors with it, so the bill is whole.
     body = find_care(client, "colonoscopy-screening-average-risk", plan_id=GOLD_PATHWAY)
     emory = next(p for p in body["results"] if p["place_id"] == "110010")
-    assert rates(emory) == [("facility", 2678.54, "hospital"), ("surgeon", 455.0, "plan")]
-    assert emory["max_rate"] == 3133.54 and "DEKALB GASTROENTEROLOGY ASSOCIATES" in emory["billers"]
+    assert rates(emory) == [("facility", 2678.54, "hospital"), ("surgeon", 462.56, "plan")]
+    assert emory["max_rate"] == 3141.1 and "DEKALB GASTROENTEROLOGY ASSOCIATES" in emory["billers"]
     # A practice never bills the facility's fee, so it says the facility bills its own.
     clinic = next(p for p in body["results"] if p["place_id"] == "1396798229")
     assert rates(clinic) == [("facility", None, None), ("surgeon", 231.21, "plan")]
@@ -278,7 +278,7 @@ def test_blue_value_leaves_out_what_no_doctor_near_emory_shows_billing(client):
     # variants, and adult care Medicare is too old for and Medicaid seldom covers)
     # have no row.
     gaps = unpriced(client, SILVER)
-    assert len(gaps) == 56
+    assert len(gaps) == 55
     # Nor does its file price a hospital stay.
     assert {"stay-vaginal-delivery", "stay-c-section", "stay-knee-replacement", "stay-hip-replacement"} <= set(gaps)
     assert {"checkup-return-18-39", "counseling-family-with", "therapy-iontophoresis", "surgery-tonsils-adult",

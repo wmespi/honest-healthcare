@@ -285,7 +285,7 @@ JOURNEYS = [
     ("J9", "Rosa - physical therapy", one_bill("therapy-exercise", "therapy", EMORY_CLINIC, 27.64, ["therapy"])),
     ("J10", "Rosa - a lab test", one_bill("lab-cbc-basic", "test", EMORY_CLINIC, 6.47, ["lab"])),
     ("J11", "Sam - a colonoscopy at a hospital", procedure(
-        "colonoscopy", GOLD_PATHWAY, EMORY_MIDTOWN, [("facility", 2678.54, "hospital"), ("surgeon", 454.0, "plan")])),
+        "colonoscopy", GOLD_PATHWAY, EMORY_MIDTOWN, [("facility", 2678.54, "hospital"), ("surgeon", 461.6, "plan")])),
     ("J12", "Rosa - a colonoscopy", procedure(
         "colonoscopy", SILVER, EMORY_CLINIC, [("facility", None, None), ("surgeon", 162.46, "plan")])),
     ("J13", "Sam - cataract surgery at a surgery center", procedure(
